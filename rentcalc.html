@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161e2d">
+<title>Rent payment calculator | DownSouth Realty</title>
+<style>
+:root{--ink:#161e2d;--muted:#525258;--blue:#00adef;--line:#dbe6ee;--pale:#f2f9fd;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;font-family:Karla,Arial,Helvetica,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
+main{width:min(760px,100%);margin:0 auto}
+.brand{display:inline-block;color:var(--ink);font-weight:700;text-decoration:none;font-size:15px;letter-spacing:.02em;border-bottom:2px solid var(--blue);padding-bottom:2px}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.2;margin:24px 0 8px}
+.intro{color:var(--muted);margin:0 0 22px}
+.calculator{border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:8px;background:#fff;padding:clamp(16px,4vw,26px);box-shadow:0 4px 18px rgba(22,30,45,.06)}
+label{font-weight:700;display:block;margin:0 0 7px}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.8fr);gap:14px;align-items:end}
+input,select{width:100%;min-height:48px;border:1px solid #aebdca;border-radius:5px;background:#fff;color:var(--ink);padding:10px 12px;font:inherit;font-size:17px}
+input:focus,select:focus{outline:3px solid rgba(0,173,239,.25);border-color:var(--blue)}
+.helper{color:var(--muted);font-size:13px;margin:8px 0 0}
+.results{margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.result{background:var(--pale);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-height:72px}
+.result.primary{border-left:4px solid var(--blue)}
+.period{display:block;color:var(--muted);font-size:13px;font-weight:700}
+.amount{display:block;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--muted);margin:20px 0 0}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+footer a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:2px solid var(--blue)}
+@media(max-width:520px){body{padding:18px 14px}.controls{grid-template-columns:1fr;gap:12px}.results{grid-template-columns:1fr}.result{min-height:66px}}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="https://www.downsouthrealty.com.au/">DOWNSOUTH REALTY</a>
+  <h1>Rent payment calculator</h1>
+  <p class="intro">Convert a rent amount between daily, weekly, fortnightly, monthly, six-month and yearly payments.</p>
+  <section class="calculator" aria-label="Rent conversion calculator">
+    <div class="controls">
+      <div>
+        <label for="rent-amount">Rent amount ($)</label>
+        <input id="rent-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 500" aria-describedby="rent-help">
+      </div>
+      <div>
+        <label for="rent-period">This amount is per</label>
+        <select id="rent-period">
+          <option value="day">Day</option>
+          <option value="week" selected>Week</option>
+          <option value="fortnight">Fortnight</option>
+          <option value="month">Month</option>
+          <option value="sixmonth">6 months</option>
+          <option value="year">Year</option>
+        </select>
+      </div>
+    </div>
+    <p class="helper" id="rent-help">Enter the rent and choose its payment period to see the equivalent amounts.</p>
+    <div class="results" id="rent-results" aria-live="polite" aria-atomic="true">
+      <div class="result"><span class="period">Daily</span><output class="amount" id="out-day">$0.00</output></div>
+      <div class="result primary"><span class="period">Weekly</span><output class="amount" id="out-week">$0.00</output></div>
+      <div class="result"><span class="period">Fortnightly</span><output class="amount" id="out-fortnight">$0.00</output></div>
+      <div class="result"><span class="period">Monthly</span><output class="amount" id="out-month">$0.00</output></div>
+      <div class="result"><span class="period">6 months</span><output class="amount" id="out-sixmonth">$0.00</output></div>
+      <div class="result"><span class="period">Yearly</span><output class="amount" id="out-year">$0.00</output></div>
+    </div>
+    <p class="note">Monthly and six-month figures are estimates based on an average year of 52 weeks (12 months). Your lease sets the rent and when it is due.</p>
+  </section>
+  <footer>
+    <a href="https://www.downsouthrealty.com.au/">← Back to DownSouth Realty</a>
+    <a href="https://www.downsouthrealty.com.au/rental-appraisal">Request a rental appraisal</a>
+  </footer>
+</main>
+<script>
+(function(){
+  const amount=document.getElementById('rent-amount');
+  const period=document.getElementById('rent-period');
+  const outputs={day:document.getElementById('out-day'),week:document.getElementById('out-week'),fortnight:document.getElementById('out-fortnight'),month:document.getElementById('out-month'),sixmonth:document.getElementById('out-sixmonth'),year:document.getElementById('out-year')};
+  const weeklyFactors={day:7,week:1,fortnight:0.5,month:12/52,sixmonth:1/26,year:1/52};
+  const perWeek={day:1/7,week:1,fortnight:2,month:52/12,sixmonth:26,year:52};
+  const money=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',minimumFractionDigits:2,maximumFractionDigits:2});
+  function update(){
+    const value=Number(amount.value);
+    if(amount.value===''||!Number.isFinite(value)||value<0){Object.values(outputs).forEach(el=>el.value=money.format(0));return;}
+    const weekly=value*weeklyFactors[period.value];
+    Object.entries(outputs).forEach(([key,el])=>{el.value=money.format(weekly*perWeek[key]);});
+  }
+  amount.addEventListener('input',update);
+  period.addEventListener('change',update);
+  update();
+})();
+</script>
+</body>
+</html>
