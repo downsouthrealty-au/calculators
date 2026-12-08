@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>DSR Hub</title>
+<style>
+:root{--navy:#12304a;--sand:#f4efe7;--accent:#c4793a;--ink:#1d2a35;--line:#ddd5c8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--sand);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}header button{background:transparent;color:#fff;border:1px solid #fff6;border-radius:6px;padding:6px 10px;cursor:pointer}
+nav{display:flex;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:15px;white-space:nowrap}
+nav button.on{background:var(--navy);color:#fff}
+main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;text-decoration:none;color:inherit;display:block}
+.card:hover{border-color:var(--accent)}.card b{display:block;margin-bottom:4px}.card span{font-size:13px;color:#667}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin:22px 0 10px}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.row input{flex:1;min-width:140px}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
+li.item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+li.item.done span{text-decoration:line-through;color:#889}li.item span{flex:1}ul{list-style:none;padding:0;margin:0}
+.x{background:none;border:0;color:#a33;cursor:pointer;font-size:16px}
+.note{font-size:13px;color:#667;margin-top:18px}
+#gate{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+#gate div{background:#fff;border-radius:12px;padding:26px;max-width:340px;width:100%}#gate input{width:100%;margin:10px 0}
+</style></head><body>
+<div id="gate"><div><h2 style="margin:0 0 6px">DSR Hub</h2><p id="gmsg" style="margin:0;font-size:14px"></p>
+<input id="pw" type="password" placeholder="Passcode" autocomplete="off"><button class="btn" id="go" style="width:100%">Continue</button><p id="gerr" style="color:#a33;font-size:13px;margin:8px 0 0"></p></div></div>
+<header><h1>DownSouth Realty Hub</h1><button onclick="lockNow()">Lock</button></header>
+<nav id="tabs"></nav><main id="main"></main>
+<script>
+const $=s=>document.querySelector(s);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dsr-hub:'+t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('dsrhub_'+k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem('dsrhub_'+k,JSON.stringify(v))};
+// Passcode gate: first visit sets a passcode kept (hashed) on this device only.
+function showGate(){const has=localStorage.getItem('dsrhub_hash');$('#gmsg').textContent=has?'Enter your passcode.':'First time on this device: choose a passcode (at least 6 characters).';$('#gate').style.display='flex';$('#pw').value='';$('#pw').focus()}
+$('#go').onclick=async()=>{const p=$('#pw').value,h=localStorage.getItem('dsrhub_hash');
+ if(!h){if(p.length<6){$('#gerr').textContent='Use at least 6 characters.';return}localStorage.setItem('dsrhub_hash',await sha(p));}
+ else if(await sha(p)!==h){$('#gerr').textContent='Wrong passcode.';return}
+ sessionStorage.setItem('dsrhub_ok','1');$('#gate').style.display='none';$('#gerr').textContent=''};
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
+function lockNow(){sessionStorage.removeItem('dsrhub_ok');showGate()}
+if(sessionStorage.getItem('dsrhub_ok')==='1')$('#gate').style.display='none';else showGate();
+
+const BASE='https://downsouthrealty-au.github.io/calculators/';
+const systems=[
+ ['PropertyMe (Manage)','https://app.propertyme.com/','Rentals, trust accounting'],
+ ['PropertyMe Grow CRM','https://app.propertyme.com/','Contacts, website, workflows'],
+ ['Xero','https://go.xero.com/','Accounting'],
+ ['Pricefinder','https://www.pricefinder.com.au/','CMAs and property research'],
+ ['DocuSign','https://app.docusign.com/','Agreements'],
+ ['First AML','https://www.firstaml.com/','ID and AML checks'],
+ ['Bonds Online (WA)','https://www.commerce.wa.gov.au/','Edit this link to your bonds login'],
+ ['DownSouth website','https://www.downsouthrealty.com.au/','Public site']];
+const calcs=[
+ ['Tenants',[['Rent converter','rentcalc.html'],['Rental costs','rental.html'],['Rent affordability','rentafford.html'],['Rent vs buy','rentvsbuy.html']]],
+ ['Owners and landlords',[['Landlord costs','landlord.html'],['Rental yield','rentalyield.html'],['Sell or rent','sellorrent.html'],['Holiday vs long-term','shortvslong.html'],['Short stay rates','strrates.html'],['Short stay returns','strreturns.html'],['Commercial','commercial.html']]],
+ ['Buying and selling',[['Buy and sell','sales.html'],['Sell and buy','sellbuy-m4x8.html'],['Stamp duty','stampduty.html'],['Borrowing power','borrowing.html'],['Extra repayments','extrarepay.html']]],
+ ['Internal',[['Commission','commission.html'],['Pay run','commsplit-v3-r5t2.html'],['Utilities split','utilities-k7p2.html'],['Property intake form','property-intake-w5n3.html'],['GST','gst.html'],['Days','days.html']]]];
+const tabs=['Home','Calculators','Leads','Listing checklist','Tasks'];let cur='Home';
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function nav(){$('#tabs').innerHTML=tabs.map(t=>`<button class="${t===cur?'on':''}" onclick="cur='${t}';render()">${t}</button>`).join('')}
+function render(){nav();({Home:home,Calculators:calcPage,Leads:leads,'Listing checklist':checklist,Tasks:tasks})[cur]()}
+function home(){const links=store.get('links',{});
+ $('#main').innerHTML='<h2>Systems</h2><div class="grid">'+systems.map((s,i)=>{const u=links[i]||s[1];return `<a class="card" href="${esc(u)}" target="_blank" rel="noopener"><b>${s[0]}</b><span>${s[2]}</span></a>`}).join('')+'</div><p class="note"><a href="#" onclick="editLinks();return false">Edit system links</a></p><h2>Quick calculators</h2><div class="grid">'+[['Rent converter','rentcalc.html'],['Rental costs','rental.html'],['Landlord costs','landlord.html'],['Commission','commission.html']].map(c=>`<a class="card" href="${BASE+c[1]}" target="_blank" rel="noopener"><b>${c[0]}</b></a>`).join('')+'</div><p class="note">Links and notes only. Keep tenant and owner personal details out of this page. Leads, checklists and tasks are saved on this device only.</p>'}
+function editLinks(){const links=store.get('links',{});systems.forEach((s,i)=>{const u=prompt('Link for '+s[0],links[i]||s[1]);if(u)links[i]=u});store.set('links',links);render()}
+function calcPage(){$('#main').innerHTML=calcs.map(g=>`<h2>${g[0]}</h2><div class="grid">`+g[1].map(c=>`<a class="card" href="${BASE+c[1]}" target="_blank" rel="noopener"><b>${c[0]}</b></a>`).join('')+'</div>').join('')}
+function leads(){const L=store.get('leads',[]);
+ $('#main').innerHTML=`<h2>Leads</h2><div class="row"><input id="ln" placeholder="Name"><input id="lp" placeholder="Phone or email"><select id="ls"><option>New</option><option>Contacted</option><option>Appraisal booked</option><option>Listed</option><option>Lost</option></select><input id="lnote" placeholder="Note"><button class="btn" onclick="addLead()">Add</button></div>
+ <table><tr><th>Name</th><th>Contact</th><th>Status</th><th>Note</th><th></th></tr>${L.map((l,i)=>`<tr><td>${esc(l.n)}</td><td>${esc(l.p)}</td><td><select onchange="setLead(${i},this.value)">${['New','Contacted','Appraisal booked','Listed','Lost'].map(s=>`<option${s===l.s?' selected':''}>${s}</option>`).join('')}</select></td><td>${esc(l.note)}</td><td><button class="x" onclick="delLead(${i})">&times;</button></td></tr>`).join('')||'<tr><td colspan=5>No leads yet.</td></tr>'}</table>`}
+function addLead(){const n=$('#ln').value.trim();if(!n)return;const L=store.get('leads',[]);L.unshift({n,p:$('#lp').value,s:$('#ls').value,note:$('#lnote').value});store.set('leads',L);leads()}
+function setLead(i,v){const L=store.get('leads',[]);L[i].s=v;store.set('leads',L)}
+function delLead(i){const L=store.get('leads',[]);L.splice(i,1);store.set('leads',L);leads()}
+const defChecklist=['Appraisal and CMA done','Agency agreement signed','ID and AML checks complete','Vendor disclosure / property details collected','Photos booked','Floor plan','Listing copy written','Signboard ordered','Portal listing live','Social post','Open home scheduled'];
+function checklist(){const C=store.get('check',{name:'',items:defChecklist.map(t=>({t,d:false}))});
+ $('#main').innerHTML=`<h2>Listing checklist</h2><div class="row"><input id="cname" placeholder="Property address or label" value="${esc(C.name)}" onchange="saveCName(this.value)"><button class="btn alt" onclick="resetCheck()">Reset</button></div><ul>${C.items.map((it,i)=>`<li class="item ${it.d?'done':''}"><input type="checkbox" ${it.d?'checked':''} onchange="tick(${i})"><span>${esc(it.t)}</span></li>`).join('')}</ul>`}
+function saveCName(v){const C=store.get('check',{name:'',items:defChecklist.map(t=>({t,d:false}))});C.name=v;store.set('check',C)}
+function tick(i){const C=store.get('check');C.items[i].d=!C.items[i].d;store.set('check',C);checklist()}
+function resetCheck(){if(confirm('Clear all ticks?')){store.set('check',{name:'',items:defChecklist.map(t=>({t,d:false}))});checklist()}}
+function tasks(){const T=store.get('tasks',[]);
+ $('#main').innerHTML=`<h2>Tasks</h2><div class="row"><input id="tn" placeholder="New task"><input id="td" type="date" style="flex:0 0 auto"><button class="btn" onclick="addTask()">Add</button></div><ul>${T.map((t,i)=>`<li class="item ${t.d?'done':''}"><input type="checkbox" ${t.d?'checked':''} onchange="tickT(${i})"><span>${esc(t.t)}${t.due?' <small>(due '+esc(t.due)+')</small>':''}</span><button class="x" onclick="delT(${i})">&times;</button></li>`).join('')||'<li class="note">No tasks yet.</li>'}</ul>`}
+function addTask(){const t=$('#tn').value.trim();if(!t)return;const T=store.get('tasks',[]);T.unshift({t,due:$('#td').value,d:false});store.set('tasks',T);tasks()}
+function tickT(i){const T=store.get('tasks',[]);T[i].d=!T[i].d;store.set('tasks',T);tasks()}
+function delT(i){const T=store.get('tasks',[]);T.splice(i,1);store.set('tasks',T);tasks()}
+render();
+</script></body></html>
