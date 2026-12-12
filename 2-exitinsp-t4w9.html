@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Exit inspection notes</title>
+<style>
+:root{--bg:#0e1116;--card:#171b22;--line:#262c36;--tx:#e8ecf2;--mut:#8b94a3;--ac:#4cc38a}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:16px 14px 90px;max-width:560px}
+h1{font-size:22px;margin:6px 0 2px}p.s{color:var(--mut);margin:0 0 14px;font-size:14px}
+section,.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ac);margin:0 0 6px}
+label.l{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=date],select,textarea{width:100%;background:#0e1116;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit}
+textarea{min-height:70px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ahead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.rm{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:400;flex:none}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0e1116ee;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;max-width:560px;margin:auto}
+button{flex:1;background:var(--ac);color:#062014;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:600}button.g{background:#262c36;color:var(--tx)}
+pre{white-space:pre-wrap;background:#0e1116;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;display:none}
+</style></head><body>
+<h1>Exit inspection notes</h1><p class="s">Check each item against the entry report, tap Summary, send it to Instinct for the write-up. Saves on this phone as you type.</p>
+<section><h2>Property</h2>
+<label class="l" for="addr">Property address</label><input id="addr" type="text">
+<label class="l" for="date">Inspection date</label><input id="date" type="date">
+<label class="l" for="tenant">Outgoing tenant(s)</label><input id="tenant" type="text">
+</section>
+<div id="items"></div>
+<section><h2>General notes</h2><textarea id="gen" placeholder="Whole-house items, e.g. re-clean needed throughout, gardens, keys and remotes returned..."></textarea></section>
+<pre id="out"></pre>
+<div class="bar"><button class="g" id="clr">Clear</button><button class="g" id="add">Add item</button><button id="sum">Summary</button></div>
+<script>
+const $=s=>document.querySelector(s);
+const AREAS=["Front yard & entrance","Living / lounge","Kitchen","Dining","Family room","Hallway","Bedroom 1","Bedroom 2","Bedroom 3","Bedroom 4","Bedroom 5","Bathroom","Ensuite","Laundry","Toilet","Study / office","Garage / carport","Shed","Backyard / alfresco","Whole house","Other"];
+const COND=["Clean, undamaged, working","Fair wear and tear","Needs cleaning","Damaged","Missing","Not inspected"];
+const ACT=["No action","Tenant to action","Owner to action"];
+const KEY="ds_exit_insp";let S={items:[]};try{S=JSON.parse(localStorage[KEY]||'{"items":[]}')}catch(e){}
+if(!Array.isArray(S.items))S.items=[];
+if(!S.date)S.date=new Date().toLocaleDateString("en-CA");
+function save(){localStorage[KEY]=JSON.stringify(S)}
+const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+function render(){
+let h="";
+S.items.forEach((a,i)=>{
+h+=`<div class="item"><div class="ahead"><h2>Item ${i+1}</h2><button class="rm" data-rm="${i}">Remove</button></div>
+<label class="l">Area</label><select data-f="area" data-i="${i}"><option value="">Choose...</option>${AREAS.map(x=>`<option${a.area==x?" selected":""}>${x}</option>`).join("")}</select>
+<label class="l">Item</label><input type="text" data-f="item" data-i="${i}" value="${esc(a.item)}" placeholder="e.g. Walls, carpet, oven, blinds, shower screen">
+<div class="g2"><div><label class="l">Condition at exit</label><select data-f="cond" data-i="${i}"><option value="">-</option>${COND.map(x=>`<option${a.cond==x?" selected":""}>${x}</option>`).join("")}</select></div>
+<div><label class="l">Action</label><select data-f="act" data-i="${i}"><option value="">-</option>${ACT.map(x=>`<option${a.act==x?" selected":""}>${x}</option>`).join("")}</select></div></div>
+<label class="l">Notes (vs entry report)</label><textarea data-f="notes" data-i="${i}" placeholder="What changed since entry, counts, damage, missing items...">${esc(a.notes)}</textarea>
+</div>`});
+$("#items").innerHTML=h;
+document.querySelectorAll("#items [data-f]").forEach(e=>{
+const i=+e.dataset.i,f=e.dataset.f;
+e.addEventListener("input",()=>{S.items[i][f]=e.value;save()});
+if(e.tagName=="SELECT")e.addEventListener("change",()=>{S.items[i][f]=e.value;save()})});
+document.querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{S.items.splice(+b.dataset.rm,1);save();render()}))}
+["addr","date","tenant","gen"].forEach(id=>{const e=$("#"+id);if(S[id]!=null)e.value=S[id];e.addEventListener("input",()=>{S[id]=e.value;save()})});
+$("#add").onclick=()=>{S.items.push({area:"",item:"",cond:"",act:"",notes:""});save();render();window.scrollTo(0,document.body.scrollHeight)};
+function build(){
+let t=`EXIT INSPECTION NOTES\nProperty: ${S.addr||"-"}\nDate: ${S.date||"-"}\nOutgoing tenant(s): ${S.tenant||"-"}\n`;
+let ta=[],oa=[];
+t+=`\nITEMS\n`;
+S.items.forEach((a,i)=>{
+if(!a.area&&!a.item&&!a.notes)return;
+const head=`${a.area||"?"} - ${a.item||"?"}`;
+t+=`${i+1}. ${head}${a.cond?` - ${a.cond}`:""}${a.act&&a.act!="No action"?` - ${a.act.toUpperCase()}`:""}\n`;
+if(a.notes)t+=`   Notes: ${a.notes}\n`;
+if(a.act=="Tenant to action")ta.push(`${head}${a.notes?`: ${a.notes}`:""}`);
+if(a.act=="Owner to action")oa.push(`${head}${a.notes?`: ${a.notes}`:""}`)});
+if(S.gen&&S.gen.trim())t+=`\nGENERAL NOTES\n${S.gen.trim()}\n`;
+t+=`\nTENANT TO ACTION\n`+(ta.length?ta.map((x,i)=>`${i+1}. ${x}`).join("\n"):"None noted");
+t+=`\n\nOWNER TO ACTION\n`+(oa.length?oa.map((x,i)=>`${i+1}. ${x}`).join("\n"):"None noted")+"\n";
+return t}
+$("#sum").onclick=async()=>{const t=build(),o=$("#out");o.textContent=t;o.style.display="block";o.scrollIntoView({behavior:"smooth"});
+try{await navigator.clipboard.writeText(t);$("#sum").textContent="Copied - paste to Instinct"}catch(e){$("#sum").textContent="Select and copy above"}setTimeout(()=>$("#sum").textContent="Summary",3500)};
+$("#clr").onclick=()=>{if(confirm("Clear the whole form?")){localStorage.removeItem(KEY);location.reload()}};
+if(!S.items.length)S.items.push({area:"",item:"",cond:"",act:"",notes:""});
+render();
+</script></body></html>
